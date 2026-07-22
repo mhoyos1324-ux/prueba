@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard GCSM</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<style>
+body{margin:0;font-family:Arial;background:#F5F4F0;}
+.container{max-width:1200px;margin:auto;padding:15px;}
+
+.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.header-left h1{font-size:18px;margin:0;}
+.header-left p{font-size:12px;color:#666;margin:3px 0;}
+.header-right{text-align:right;font-size:11px;}
+.fecha{background:#111;color:#fff;padding:3px 8px;border-radius:6px;display:inline-block;margin-bottom:5px;}
+.logo{width:110px;margin-top:5px;}
+.linea{border:none;border-top:2px solid #000;margin:10px 0;}
+
+.btn-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.dir-btn{padding:6px 10px;font-size:13px;border:1px solid #ccc;cursor:pointer;border-radius:6px;background:#fff;}
+.dir-btn.active{background:#000;color:#fff;}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px;}
+.kpi-card{background:#fff;border-radius:10px;padding:12px;border-top:4px solid #ccc;}
+.kpi-value{font-size:28px;font-weight:bold;}
+.kpi-total{border-top-color:#333;}
+.kpi-term{border-top-color:#888;}
+.kpi-liq{border-top-color:#2c6ed5;}
+.kpi-cerr{border-top-color:#2e7d32;}
+.kpi-jur{border-top-color:#c77800;}
+
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;}
+.alert{padding:12px;border-radius:10px;border:1px solid;font-size:13px;}
+.alert strong{font-size:22px;}
+.vencido{background:#111;color:#fff;border:none;}
+.critico{background:#f8d7da;color:#a94442;border-color:#e57373;}
+.proximo{background:#fff3cd;color:#8a6d3b;border-color:#ffb74d;}
+.tiempo{background:#e8f5e9;color:#2e7d32;border-color:#66bb6a;}
+
+/* 🔥 SOLO AGREGADO — sección Cuentas por Pagar */
+.section-title{font-size:14px;font-weight:bold;margin:4px 0 8px 2px;color:#333;}
+.kpi-money-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px;}
+.kpi-money{background:#fff;border-radius:10px;padding:12px;border-top:4px solid #ccc;}
+.kpi-money .label{font-size:11px;color:#666;}
+.kpi-money-value{font-size:16px;font-weight:bold;white-space:nowrap;}
+.money-total{border-top-color:#111;}
+.money-term{border-top-color:#888;}
+.money-liq{border-top-color:#2c6ed5;}
+.money-cerr{border-top-color:#2e7d32;}
+.money-jur{border-top-color:#c77800;}
+.money-pend{border-top-color:#a94442;}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .kpi-row{grid-template-columns:repeat(2,1fr);}
+  .kpi-money-grid{grid-template-columns:repeat(2,1fr);}
+  .grid-2{grid-template-columns:1fr;}
+}
+
+.card{background:#fff;border-radius:12px;padding:12px;}
+.chart-box{height:260px;}
+
+.progress{height:8px;background:#eee;border-radius:6px;}
+.fill{height:100%;border-radius:6px;}
+.blue{background:#2c6ed5;}
+.green{background:#2e7d32;}
+.orange{background:#c77800;}
+.gray{background:#777;}
+
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th,td{padding:6px;border-bottom:1px solid #eee;text-align:center;}
+th{text-align:left;}
+.badge{padding:3px 8px;border-radius:8px;font-size:11px;}
+.ok{background:#e8f5e9;color:#2e7d32;}
+.warn{background:#fff3cd;color:#8a6d3b;}
+.bad{background:#f8d7da;color:#a94442;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+  <div class="header-left">
+    <h1>Tablero de Liquidación de Contratos — GCSM</h1>
+    <p>Gerencia Corporativa Sistema Maestro — EAAB · Análisis de gestión por dirección</p>
+  </div>
+
+  <div class="header-right">
+    <div class="fecha">Actualizado: <span id="fecha"></span></div>
+    <div>Fuente: BASE_GCSM_LIQUIDACION_DASHBOARD</div>
+    <img src="logo.png" class="logo">
+  </div>
+</div>
+
+<hr class="linea">
+
+<div class="btn-row" id="btns"></div>
+
+<!-- KPI -->
+<div class="kpi-grid">
+  <div class="kpi-card kpi-total"><div>Total</div><div class="kpi-value" id="total">0</div></div>
+  <div class="kpi-card kpi-term"><div>Terminados</div><div class="kpi-value" id="term">0</div></div>
+  <div class="kpi-card kpi-liq"><div>Liquidados</div><div class="kpi-value" id="liq">0</div></div>
+  <div class="kpi-card kpi-cerr"><div>Cerrados</div><div class="kpi-value" id="cerr">0</div></div>
+  <div class="kpi-card kpi-jur"><div>Jurídico</div><div class="kpi-value" id="jur">0</div></div>
+  <div class="kpi-card"><div>Por terminar</div><div class="kpi-value" id="pend">0</div></div>
+</div>
+
+<div class="kpi-row">
+  <div class="alert vencido"><strong id="vencido">0</strong><br>VENCIDOS</div>
+  <div class="alert critico"><strong id="critico">0</strong><br>CRÍTICOS</div>
+  <div class="alert proximo"><strong id="proximo">0</strong><br>PRÓXIMOS</div>
+  <div class="alert tiempo"><strong id="tiempo">0</strong><br>EN TIEMPO</div>
+</div>
+
+<!-- 🔥 SOLO AGREGADO — KPI Cuentas por Pagar (interactivo con el mismo selector de dirección) -->
+<div class="section-title">💰 Cuentas por Pagar (COP) — <span id="dir-actual">Todas las direcciones</span></div>
+<div class="kpi-money-grid">
+  <div class="kpi-money money-total"><div class="label">Total CxP</div><div class="kpi-money-value" id="money-total">$0</div></div>
+  <div class="kpi-money money-term"><div class="label">Terminado</div><div class="kpi-money-value" id="money-term">$0</div></div>
+  <div class="kpi-money money-liq"><div class="label">Liquidado</div><div class="kpi-money-value" id="money-liq">$0</div></div>
+  <div class="kpi-money money-cerr"><div class="label">Cerrado</div><div class="kpi-money-value" id="money-cerr">$0</div></div>
+  <div class="kpi-money money-jur"><div class="label">Jurídico</div><div class="kpi-money-value" id="money-jur">$0</div></div>
+  <div class="kpi-money money-pend"><div class="label">Pendiente</div><div class="kpi-money-value" id="money-pend">$0</div></div>
+</div>
+
+<div class="grid-2">
+
+<div class="card">
+<h4>% Gestión de liquidación</h4>
+<div id="resumen"></div>
+</div>
+
+<div class="card">
+<h4>Distribución</h4>
+<div class="chart-box"><canvas id="donut"></canvas></div>
+</div>
+
+</div>
+
+<div class="grid-2">
+
+<div class="card">
+<h4>Comparativo por dirección</h4>
+<table id="tabla"></table>
+</div>
+
+<div class="card">
+<h4>% Gestión por dirección</h4>
+<div class="chart-box"><canvas id="bar"></canvas></div>
+</div>
+
+</div>
+
+<!-- 🔥 SOLO AGREGADO — comparativo de valores CxP por dirección -->
+<div class="grid-2">
+
+<div class="card">
+<h4>Cuentas por Pagar por dirección</h4>
+<table id="tabla-money"></table>
+</div>
+
+<div class="card">
+<h4>Distribución de CxP por dirección</h4>
+<div class="chart-box"><canvas id="barMoney"></canvas></div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let DATA={}, RESUMEN={};
+let donutChart=null, barChart=null, barMoneyChart=null;
+
+document.getElementById('fecha').textContent=new Date().toLocaleDateString('es-CO');
+
+// 🔥 SOLO AGREGADO
+function formatCOP(v){
+return '$ ' + Number(v||0).toLocaleString('es-CO');
+}
+
+fetch('datos.csv')
+.then(r=>r.text())
+.then(text=>{
+
+const filas=text.trim().split('\n');
+
+filas.slice(1).forEach(f=>{
+const c=f.split(',');
+
+const tipo=c[0],dir=c[1];
+
+const obj={
+TOTAL:+c[2],
+TERMINADO:+c[3],
+LIQUIDADO:+c[4],
+CERRADO:+c[5],
+JURIDICO:+c[6],
+PENDIENTE:+c[7],
+VENCIDO:+c[8],
+CRITICO:+c[9],
+PROXIMO:+c[10],
+ENTIEMPO:+c[11],
+// 🔥 SOLO AGREGADO — valores de Cuentas por Pagar
+VALOR_TERMINADO:+c[12]||0,
+VALOR_LIQUIDADO:+c[13]||0,
+VALOR_CERRADO:+c[14]||0,
+VALOR_JURIDICO:+c[15]||0,
+VALOR_PENDIENTE:+c[16]||0
+};
+
+if(tipo==="DIRECCION") DATA[dir]=obj;
+else RESUMEN=obj;
+});
+
+init();
+});
+
+function init(){
+let html=`<button class="dir-btn active" onclick="selectDir('TODAS')">Todas</button>`;
+Object.keys(DATA).forEach(d=>{
+html+=`<button class="dir-btn" onclick="selectDir('${d}')">${d}</button>`;
+});
+document.getElementById('btns').innerHTML=html;
+selectDir('TODAS');
+}
+
+function getData(dir){return dir==='TODAS'?RESUMEN:DATA[dir];}
+
+function selectDir(dir){
+
+// resaltar botón activo
+document.querySelectorAll('.dir-btn').forEach(b=>{
+b.classList.toggle('active', b.textContent===(dir==='TODAS'?'Todas':dir));
+});
+
+const d=getData(dir);
+
+['total','term','liq','cerr','jur'].forEach((id,i)=>{
+document.getElementById(id).textContent=[d.TOTAL,d.TERMINADO,d.LIQUIDADO,d.CERRADO,d.JURIDICO][i];
+});
+
+document.getElementById('pend').textContent=d.PENDIENTE;
+
+document.getElementById('vencido').textContent=d.VENCIDO;
+document.getElementById('critico').textContent=d.CRITICO;
+document.getElementById('proximo').textContent=d.PROXIMO;
+document.getElementById('tiempo').textContent=d.ENTIEMPO;
+
+// 🔥 SOLO AGREGADO — actualizar KPI de Cuentas por Pagar según dirección seleccionada
+document.getElementById('dir-actual').textContent = dir==='TODAS' ? 'Todas las direcciones' : dir;
+const totalCxP = d.VALOR_TERMINADO + d.VALOR_LIQUIDADO + d.VALOR_CERRADO + d.VALOR_JURIDICO + d.VALOR_PENDIENTE;
+document.getElementById('money-total').textContent = formatCOP(totalCxP);
+document.getElementById('money-term').textContent = formatCOP(d.VALOR_TERMINADO);
+document.getElementById('money-liq').textContent = formatCOP(d.VALOR_LIQUIDADO);
+document.getElementById('money-cerr').textContent = formatCOP(d.VALOR_CERRADO);
+document.getElementById('money-jur').textContent = formatCOP(d.VALOR_JURIDICO);
+document.getElementById('money-pend').textContent = formatCOP(d.VALOR_PENDIENTE);
+
+pintarResumen(d);
+pintarDonut(d);
+pintarBar();
+pintarTabla();
+pintarTablaMoney();
+pintarBarMoney();
+}
+
+function pct(v,t){return t?((v/t)*100).toFixed(0):0;}
+
+function pintarResumen(d){
+const t=d.TOTAL||1;
+document.getElementById('resumen').innerHTML=`
+Liquidados ${pct(d.LIQUIDADO,t)}%
+<div class="progress"><div class="fill blue" style="width:${pct(d.LIQUIDADO,t)}%"></div></div><br>
+
+Cerrados ${pct(d.CERRADO,t)}%
+<div class="progress"><div class="fill green" style="width:${pct(d.CERRADO,t)}%"></div></div><br>
+
+Jurídico ${pct(d.JURIDICO,t)}%
+<div class="progress"><div class="fill orange" style="width:${pct(d.JURIDICO,t)}%"></div></div><br>
+
+Terminados ${pct(d.TERMINADO,t)}%
+<div class="progress"><div class="fill gray" style="width:${pct(d.TERMINADO,t)}%"></div></div><br>
+
+Por terminar ${pct(d.PENDIENTE,t)}%
+<div class="progress"><div class="fill gray" style="width:${pct(d.PENDIENTE,t)}%"></div></div>
+`;
+}
+
+function pintarDonut(d){
+if(donutChart)donutChart.destroy();
+donutChart=new Chart(document.getElementById('donut'),{
+type:'doughnut',
+data:{
+labels:['Liquidados','Cerrados','Jurídico','Terminados','Por terminar'],
+datasets:[{
+data:[d.LIQUIDADO,d.CERRADO,d.JURIDICO,d.TERMINADO,d.PENDIENTE]
+}]
+}
+});
+}
+
+function pintarBar(){
+if(barChart)barChart.destroy();
+
+let labels=[],valores=[],colores=[];
+
+Object.entries(DATA).forEach(([k,d])=>{
+let pct=((d.LIQUIDADO+d.CERRADO)/d.TOTAL*100)||0;
+
+labels.push(k);
+valores.push(pct);
+
+if(pct<30){colores.push("#d9534f");}
+else if(pct<60){colores.push("#2c6ed5");}
+else{colores.push("#2e7d32");}
+});
+
+barChart=new Chart(document.getElementById('bar'),{
+type:'bar',
+data:{labels:labels,datasets:[{data:valores,backgroundColor:colores}]},
+options:{indexAxis:'y',scales:{x:{min:0,max:100,ticks:{callback:v=>v+"%"}}}}
+});
+}
+
+function pintarTabla(){
+let html=`<tr><th>Dirección</th><th>Total</th><th>%</th><th>Alerta</th></tr>`;
+Object.entries(DATA).forEach(([k,d])=>{
+let p=((d.LIQUIDADO+d.CERRADO)/d.TOTAL*100)||0;
+let txt=p<30?'URGENTE':p<60?'REVISAR':'OK';
+let cls=p<30?'bad':p<60?'warn':'ok';
+
+html+=`<tr><td>${k}</td><td>${d.TOTAL}</td><td>${p.toFixed(0)}%</td>
+<td><span class="badge ${cls}">${txt}</span></td></tr>`;
+});
+document.getElementById('tabla').innerHTML=html;
+}
+
+// 🔥 SOLO AGREGADO — tabla comparativa de valores CxP por dirección (clic filtra el resto del tablero)
+function pintarTablaMoney(){
+let html=`<tr><th>Dirección</th><th>Total CxP</th><th>Pendiente</th></tr>`;
+Object.entries(DATA).forEach(([k,d])=>{
+const total=d.VALOR_TERMINADO+d.VALOR_LIQUIDADO+d.VALOR_CERRADO+d.VALOR_JURIDICO+d.VALOR_PENDIENTE;
+html+=`<tr style="cursor:pointer" onclick="selectDir('${k}')">
+<td>${k}</td><td>${formatCOP(total)}</td><td>${formatCOP(d.VALOR_PENDIENTE)}</td></tr>`;
+});
+document.getElementById('tabla-money').innerHTML=html;
+}
+
+// 🔥 SOLO AGREGADO — gráfico de barras de CxP total por dirección
+function pintarBarMoney(){
+if(barMoneyChart)barMoneyChart.destroy();
+
+let labels=[],valores=[];
+
+Object.entries(DATA).forEach(([k,d])=>{
+const total=d.VALOR_TERMINADO+d.VALOR_LIQUIDADO+d.VALOR_CERRADO+d.VALOR_JURIDICO+d.VALOR_PENDIENTE;
+labels.push(k);
+valores.push(total);
+});
+
+barMoneyChart=new Chart(document.getElementById('barMoney'),{
+type:'bar',
+data:{labels:labels,datasets:[{data:valores,backgroundColor:'#2c6ed5'}]},
+options:{
+indexAxis:'y',
+plugins:{tooltip:{callbacks:{label:ctx=>formatCOP(ctx.raw)}}},
+scales:{x:{ticks:{callback:v=>formatCOP(v)}}}
+},
+onClick:(evt,elements)=>{
+if(elements.length){
+const idx=elements[0].index;
+selectDir(labels[idx]);
+}
+}
+});
+}
+
+</script>
+
+</body>
+</html>
