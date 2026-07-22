@@ -327,7 +327,7 @@ else{colores.push("#2e7d32");}
 barChart=new Chart(document.getElementById('bar'),{
 type:'bar',
 data:{labels:labels,datasets:[{data:valores,backgroundColor:colores}]},
-options:{indexAxis:'y',scales:{x:{min:0,max:100,ticks:{callback:v=>v+"%"}}}}
+options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{min:0,max:100,ticks:{callback:v=>v+"%"}}}}
 });
 }
 
@@ -372,7 +372,7 @@ type:'bar',
 data:{labels:labels,datasets:[{data:valores,backgroundColor:'#2c6ed5'}]},
 options:{
 indexAxis:'y',
-plugins:{tooltip:{callbacks:{label:ctx=>formatCOP(ctx.raw)}}},
+plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>formatCOP(ctx.raw)}}},
 scales:{x:{ticks:{callback:v=>formatCOP(v)}}}
 },
 onClick:(evt,elements)=>{
